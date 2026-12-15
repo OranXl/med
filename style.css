@@ -442,6 +442,33 @@ body {
   color: #ffffff;
 }
 
+/* Плашка с реакцией на ответ */
+.feedback-banner {
+  padding: 14px 16px;
+  border-radius: 12px;
+  font-size: 15px;
+  font-weight: 700;
+  border: 1px solid transparent;
+  animation: fadeIn 0.16s ease;
+}
+
+.feedback-banner.correct {
+  background-color: var(--green-bg);
+  border-color: var(--green-border);
+  color: var(--green-text);
+}
+
+.feedback-banner.wrong {
+  background-color: var(--red-bg);
+  border-color: var(--red-border);
+  color: var(--red-text);
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
 .card-footer {
   border-top: 1px solid var(--border);
   padding-top: 14px;

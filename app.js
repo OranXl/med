@@ -7,11 +7,13 @@ const STORAGE_QUESTIONS = 'med_repo_questions_v2';
 const STORAGE_PROGRESS = 'med_repo_progress_v2';
 const STORAGE_FILES = 'med_repo_files_v2';
 
-// Файлы, лежащие в корне репозитория med-main
 const BUNDLED_PDFS = [
   { url: './ГХ.pdf', name: 'ГХ.pdf', deck: 'ГХ' },
   { url: './ГТ .pdf', name: 'ГТ .pdf', deck: 'ГТ' }
 ];
+
+const MSG_CORRECT = 'идеальный ответ как и твой борщ';
+const MSG_WRONG = 'ну борщ явно вкусней этого ужасного ответа';
 
 const state = {
   questions: [],
@@ -215,7 +217,8 @@ function handleOptionClick(question, origIdx) {
   const rec = state.progress[question.id] || {
     clicked: [],
     solved: false,
-    hasMistake: false
+    hasMistake: false,
+    lastResult: null
   };
 
   if (!state.allowRetry && rec.clicked.length > 0) return;
@@ -226,8 +229,10 @@ function handleOptionClick(question, origIdx) {
 
   if (question.options[origIdx].isCorrect) {
     rec.solved = true;
+    rec.lastResult = 'correct';
   } else {
     rec.hasMistake = true;
+    rec.lastResult = 'wrong';
     if (!state.allowRetry) rec.solved = true;
   }
 
@@ -296,7 +301,12 @@ function render() {
   if (state.currentIndex < 0) state.currentIndex = 0;
 
   const currentQ = list[state.currentIndex];
-  const prog = state.progress[currentQ.id] || { clicked: [], solved: false, hasMistake: false };
+  const prog = state.progress[currentQ.id] || {
+    clicked: [],
+    solved: false,
+    hasMistake: false,
+    lastResult: null
+  };
 
   const badge = document.getElementById('deckBadge');
   badge.textContent = currentQ.deck;
@@ -342,6 +352,25 @@ function render() {
     btn.addEventListener('click', () => handleOptionClick(currentQ, opt.origIdx));
     container.appendChild(btn);
   });
+
+  // Отображение сообщения о правильности ответа
+  const feedbackBanner = document.getElementById('feedbackBanner');
+  let result = prog.lastResult;
+  if (!result && prog.clicked.length > 0) {
+    const lastIdx = prog.clicked[prog.clicked.length - 1];
+    result = currentQ.options[lastIdx]?.isCorrect ? 'correct' : 'wrong';
+  }
+
+  if (result === 'correct') {
+    feedbackBanner.textContent = MSG_CORRECT;
+    feedbackBanner.className = 'feedback-banner correct';
+  } else if (result === 'wrong') {
+    feedbackBanner.textContent = MSG_WRONG;
+    feedbackBanner.className = 'feedback-banner wrong';
+  } else {
+    feedbackBanner.textContent = '';
+    feedbackBanner.className = 'feedback-banner hidden';
+  }
 
   document.getElementById('prevBtn').disabled = state.currentIndex === 0;
   document.getElementById('nextBtn').disabled = state.currentIndex >= list.length - 1;
