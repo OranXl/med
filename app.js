@@ -24,7 +24,7 @@ const state = {
   progress: {},
   allowRetry: true,
   shuffleQuestions: true,
-  shuffleOptions: false,
+  shuffleOptions: true,
   randomOrderIds: [],
   shuffledOptionsMap: {}
 };
@@ -353,7 +353,6 @@ function render() {
     container.appendChild(btn);
   });
 
-  // Отображение сообщения о правильности ответа
   const feedbackBanner = document.getElementById('feedbackBanner');
   let result = prog.lastResult;
   if (!result && prog.clicked.length > 0) {
@@ -457,7 +456,7 @@ async function loadBundledPdfsIfNeeded() {
       state.loadedFiles = summaries;
       rebuildRandomOrder();
       saveState();
-      statusEl.textContent = `Загружено вопросов из репозитория: ${merged.length}. Порядок перемешан.`;
+      statusEl.textContent = `Загружено вопросов из репозитория: ${merged.length}. Вопросы и ответы перемешаны.`;
       render();
     } else {
       document.getElementById('loadedFilesInfo').textContent =
@@ -531,7 +530,10 @@ async function init() {
 
   document.getElementById('reshuffleBtn').addEventListener('click', () => {
     state.shuffleQuestions = true;
+    state.shuffleOptions = true;
     document.getElementById('shuffleQuestionsToggle').checked = true;
+    document.getElementById('shuffleOptionsToggle').checked = true;
+    state.shuffledOptionsMap = {};
     rebuildRandomOrder();
     state.currentIndex = 0;
     render();
