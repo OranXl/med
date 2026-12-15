@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Тренажёр вопросов</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- ===== Экран загрузки PDF ===== -->
+<main id="screen-setup" class="screen active">
+  <h1 class="title">Тренажёр вопросов</h1>
+  <p class="subtitle">Загрузите два PDF-файла с вопросами и ответами</p>
+
+  <div class="drop-zone" id="drop-zone">
+    <input type="file" id="pdf-input" accept="application/pdf,.pdf" multiple hidden>
+    <label for="pdf-input" class="drop-label">
+      <span class="drop-icon">📄</span>
+      <span>Нажмите, чтобы выбрать PDF<br><small>(можно выбрать оба файла сразу)</small></span>
+    </label>
+  </div>
+
+  <ul id="file-list" class="file-list"></ul>
+
+  <button id="btn-start" class="btn btn-primary" disabled>Начать</button>
+
+  <details class="format-help">
+    <summary>Какой формат PDF нужен?</summary>
+    <p>Каждый вопрос — отдельный блок текста. Ответ начинается со слова
+    <b>«Ответ:»</b> (или «A:», «Answer:»). Пример:</p>
+    <pre>Вопрос 1. Какой capital у Франции?
+Ответ: Париж
+
+2. Сколько будет 2+2?
+A: 4</pre>
+    <p>Если в файле только вопросы без ответов — можно отвечать вслух
+    и нажимать «Показать ответ».</p>
+  </details>
+</main>
+
+<!-- ===== Экран викторины ===== -->
+<main id="screen-quiz" class="screen">
+  <header class="quiz-header">
+    <button id="btn-back" class="btn-icon" title="Назад">✕</button>
+    <div class="progress-wrap">
+      <div class="progress-bar"><div id="progress-fill"></div></div>
+      <span id="progress-text" class="progress-text">1 / 10</span>
+    </div>
+    <span id="mode-badge" class="badge"></span>
+  </header>
+
+  <section class="card-area">
+    <div id="q-card" class="q-card">
+      <div id="q-source" class="q-source"></div>
+      <div id="q-text" class="q-text">…</div>
+      <div id="a-block" class="a-block" hidden>
+        <div class="a-label">Ответ</div>
+        <div id="a-text" class="a-text"></div>
+      </div>
+    </div>
+  </section>
+
+  <footer class="controls">
+    <button id="btn-reveal" class="btn btn-secondary">Показать ответ</button>
+    <div id="nav-selfeval" class="row">
+      <button id="btn-wrong" class="btn btn-danger">Не знаю</button>
+      <button id="btn-right" class="btn btn-success">Знаю</button>
+    </div>
+    <div id="nav-next" class="row" hidden>
+      <button id="btn-skip" class="btn btn-secondary">Пропустить →</button>
+    </div>
+  </footer>
+</main>
+
+<!-- ===== Экран результатов ===== -->
+<main id="screen-results" class="screen">
+  <h1 class="title">Готово! 🎉</h1>
+  <div class="results-stats">
+    <div class="stat"><span id="res-total" class="stat-num">0</span><span class="stat-lbl">вопросов</span></div>
+    <div class="stat good"><span id="res-right" class="stat-num">0</span><span class="stat-lbl">знаю</span></div>
+    <div class="stat bad"><span id="res-wrong" class="stat-num">0</span><span class="stat-lbl">не знаю</span></div>
+  </div>
+  <div class="result-actions">
+    <button id="btn-again" class="btn btn-primary">Ещё раз (новое перемешивание)</button>
+    <button id="btn-only-wrong" class="btn btn-secondary" hidden>Только «Не знаю»</button>
+    <button id="btn-new-files" class="btn btn-ghost">Другие файлы</button>
+  </div>
+</main>
+
+<div id="toast"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

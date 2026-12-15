@@ -1,0 +1,9 @@
+{
+  "name": "Тренажёр вопросов",
+  "short_name": "Вопросы",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0f1420",
+  "theme_color": "#0f1420",
+  "description": "Случайные вопросы из PDF-файлов"
+}
