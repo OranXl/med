@@ -3,9 +3,9 @@ if (window.pdfjsLib) {
     'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
 }
 
-const STORAGE_QUESTIONS = 'med_repo_questions_v2';
-const STORAGE_PROGRESS = 'med_repo_progress_v2';
-const STORAGE_FILES = 'med_repo_files_v2';
+const STORAGE_QUESTIONS = 'med_repo_questions_v3';
+const STORAGE_PROGRESS = 'med_repo_progress_v3';
+const STORAGE_FILES = 'med_repo_files_v3';
 
 const BUNDLED_PDFS = [
   { url: './ГХ.pdf', name: 'ГХ.pdf', deck: 'ГХ' },
@@ -28,6 +28,15 @@ const state = {
   randomOrderIds: [],
   shuffledOptionsMap: {}
 };
+
+function shuffleArray(arr) {
+  const copy = [...arr];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
 
 function detectDeckName(fileName) {
   const upper = fileName.toUpperCase();
@@ -94,6 +103,8 @@ function parseQuestions(rawLines, deckName) {
       curQ.options.forEach(o => {
         o.text = o.text.replace(/\s+/g, ' ').trim();
       });
+      // Перемешиваем варианты сразу при парсинге, чтобы правильный не был первым
+      curQ.options = shuffleArray(curQ.options);
       questions.push(curQ);
     }
     curQ = null;
@@ -153,17 +164,12 @@ function parseQuestions(rawLines, deckName) {
   return questions;
 }
 
-function shuffleArray(arr) {
-  const copy = [...arr];
-  for (let i = copy.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [copy[i], copy[j]] = [copy[j], copy[i]];
-  }
-  return copy;
-}
-
 function rebuildRandomOrder() {
   state.randomOrderIds = shuffleArray(state.questions.map(q => q.id));
+  state.shuffledOptionsMap = {};
+  for (const q of state.questions) {
+    state.shuffledOptionsMap[q.id] = shuffleArray(q.options.map((_, idx) => idx));
+  }
 }
 
 function saveState() {
@@ -207,7 +213,7 @@ function getDisplayOptions(question) {
   const base = question.options.map((opt, idx) => ({ ...opt, origIdx: idx }));
   if (!state.shuffleOptions) return base;
 
-  if (!state.shuffledOptionsMap[question.id]) {
+  if (!state.shuffledOptionsMap[question.id] || state.shuffledOptionsMap[question.id].length !== base.length) {
     state.shuffledOptionsMap[question.id] = shuffleArray(base.map(o => o.origIdx));
   }
   return state.shuffledOptionsMap[question.id].map(idx => base[idx]);
@@ -416,11 +422,10 @@ async function handlePdfUpload(fileList) {
     state.questions = merged;
     state.loadedFiles = summaries;
     state.currentIndex = 0;
-    state.shuffledOptionsMap = {};
     rebuildRandomOrder();
     saveState();
 
-    statusEl.textContent = `Загружено вопросов: ${merged.length}. Порядок перемешан.`;
+    statusEl.textContent = `Загружено вопросов: ${merged.length}. Вопросы и ответы перемешаны.`;
     render();
   } catch (err) {
     console.error(err);
@@ -533,7 +538,6 @@ async function init() {
     state.shuffleOptions = true;
     document.getElementById('shuffleQuestionsToggle').checked = true;
     document.getElementById('shuffleOptionsToggle').checked = true;
-    state.shuffledOptionsMap = {};
     rebuildRandomOrder();
     state.currentIndex = 0;
     render();
