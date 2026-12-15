@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>МедТест — Банк вопросов (ГХ и ГТ)</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+</head>
+<body>
+  <input id="pdfInput" type="file" accept=".pdf,application/pdf" multiple class="sr-only" />
+
+  <header class="header">
+    <div class="container header-inner">
+      <div class="brand">
+        <div class="logo">МТ</div>
+        <div>
+          <h1>МедТест — ГХ и ГТ</h1>
+          <p id="headerSubtitle">Загрузите ГХ.pdf и ГТ.pdf для начала тренировки</p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button id="uploadBtn" type="button" class="btn btn-primary">
+          Загрузить PDF (ГХ / ГТ)
+        </button>
+        <button id="settingsBtn" type="button" class="btn">
+          Настройки
+        </button>
+      </div>
+    </div>
+
+    <div id="settingsPanel" class="settings-panel hidden">
+      <div class="container settings-inner">
+        <div class="settings-options">
+          <label class="checkbox-label">
+            <input id="allowRetryToggle" type="checkbox" checked />
+            <span>Разрешить повторный выбор при ошибке</span>
+          </label>
+          <label class="checkbox-label">
+            <input id="shuffleQuestionsToggle" type="checkbox" checked />
+            <span>Случайный порядок вопросов</span>
+          </label>
+          <label class="checkbox-label">
+            <input id="shuffleOptionsToggle" type="checkbox" />
+            <span>Перемешивать варианты ответа</span>
+          </label>
+        </div>
+        <button id="resetProgressBtn" type="button" class="btn btn-danger-text">
+          Сбросить статистику
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main">
+    <div id="dropzone" class="dropzone">
+      <div>
+        <div id="loadedFilesInfo" class="dropzone-title">
+          Нажмите «Загрузить PDF (ГХ / ГТ)» или перетащите оба файла (ГХ.pdf и ГТ.pdf) сюда
+        </div>
+        <div id="parserStatus" class="dropzone-sub">
+          Правильный ответ скрыт. При нажатии: зелёный = верно (+), красный = ошибка (-). Вопросы идут в случайном порядке.
+        </div>
+      </div>
+      <div id="loadingIndicator" class="loading-badge hidden">Читаю PDF...</div>
+    </div>
+
+    <div class="toolbar">
+      <div class="tabs" id="deckTabs">
+        <button type="button" class="tab active" data-deck="ALL">Все (<span id="countAll">0</span>)</button>
+        <button type="button" class="tab" data-deck="ГХ">ГХ (<span id="countGH">0</span>)</button>
+        <button type="button" class="tab" data-deck="ГТ">ГТ (<span id="countGT">0</span>)</button>
+      </div>
+
+      <div class="controls">
+        <button id="reshuffleBtn" type="button" class="btn">Перемешать</button>
+
+        <select id="statusFilter" class="select">
+          <option value="all">Все вопросы</option>
+          <option value="unanswered">Нерешённые</option>
+          <option value="mistakes">С ошибками</option>
+        </select>
+
+        <div class="stats">
+          <span id="statCorrect" class="stat-ok">✓ 0</span>
+          <span class="stat-sep">|</span>
+          <span id="statWrong" class="stat-err">✕ 0</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="progress-bar-bg">
+      <div id="progressBar" class="progress-bar-fill"></div>
+    </div>
+
+    <section id="quizCard" class="card">
+      <div class="card-header">
+        <div class="card-meta">
+          <span id="deckBadge" class="badge">ГХ</span>
+          <span id="questionCounter" class="counter">Вопрос 1 из 1</span>
+        </div>
+        <div class="jump-box">
+          <label for="jumpInput">№</label>
+          <input id="jumpInput" type="number" min="1" value="1" />
+        </div>
+      </div>
+
+      <h2 id="questionText" class="question-text">Загрузите файлы ГХ.pdf и ГТ.pdf</h2>
+
+      <div id="optionsContainer" class="options-list"></div>
+
+      <div class="card-footer">
+        <button id="prevBtn" type="button" class="btn">← Назад</button>
+        <span class="hotkeys-hint">Клавиши: 1–4 выбор, ← → навигация</span>
+        <button id="nextBtn" type="button" class="btn btn-dark">Дальше →</button>
+      </div>
+    </section>
+
+    <section id="emptyState" class="card empty-state hidden">
+      <h3>Нет вопросов по выбранному фильтру</h3>
+      <p>Измените фильтр или загрузите PDF-файлы с вопросами.</p>
+      <button id="resetFilterBtn" type="button" class="btn btn-primary">Показать все вопросы</button>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
