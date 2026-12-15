@@ -3,9 +3,15 @@ if (window.pdfjsLib) {
     'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
 }
 
-const STORAGE_QUESTIONS = 'med_repo_questions_v1';
-const STORAGE_PROGRESS = 'med_repo_progress_v1';
-const STORAGE_FILES = 'med_repo_files_v1';
+const STORAGE_QUESTIONS = 'med_repo_questions_v2';
+const STORAGE_PROGRESS = 'med_repo_progress_v2';
+const STORAGE_FILES = 'med_repo_files_v2';
+
+// Файлы, лежащие в корне репозитория med-main
+const BUNDLED_PDFS = [
+  { url: './ГХ.pdf', name: 'ГХ.pdf', deck: 'ГХ' },
+  { url: './ГТ .pdf', name: 'ГТ .pdf', deck: 'ГТ' }
+];
 
 const state = {
   questions: [],
@@ -21,7 +27,6 @@ const state = {
   shuffledOptionsMap: {}
 };
 
-// Определяем раздел по имени файла (ГХ.pdf или ГТ .pdf)
 function detectDeckName(fileName) {
   const upper = fileName.toUpperCase();
   if (upper.includes('ГХ') || upper.includes('GH')) return 'ГХ';
@@ -29,12 +34,10 @@ function detectDeckName(fileName) {
   return fileName.replace(/\.pdf$/i, '').trim() || 'ТЕСТ';
 }
 
-// Извлечение строк из PDF с сохранением порядка по координатам Y и X
-async function extractLinesFromPdf(file) {
+async function extractLinesFromArrayBuffer(buffer) {
   if (!window.pdfjsLib) {
-    throw new Error('Библиотека PDF.js не загружена. Проверьте подключение к интернету.');
+    throw new Error('Библиотека PDF.js не загружена.');
   }
-  const buffer = await file.arrayBuffer();
   const pdf = await window.pdfjsLib.getDocument({ data: buffer }).promise;
   const allLines = [];
 
@@ -66,7 +69,6 @@ async function extractLinesFromPdf(file) {
   return allLines;
 }
 
-// Парсер вопросов и ответов с поддержкой строк без дефиса "-" перед неверным вариантом
 function parseQuestions(rawLines, deckName) {
   const lines = rawLines
     .map(l => l.replace(/\u00A0/g, ' ').replace(/\s+/g, ' ').trim())
@@ -98,7 +100,6 @@ function parseQuestions(rawLines, deckName) {
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
 
-    // Начало нового вопроса: "1. ..."
     const qMatch = line.match(/^(\d{1,3})\.\s*(.+)$/);
     if (qMatch) {
       const qNum = parseInt(qMatch[1], 10);
@@ -118,36 +119,27 @@ function parseQuestions(rawLines, deckName) {
 
     if (!curQ) continue;
 
-    // Явный вариант с "+" или "-"
     const optMatch = line.match(/^([+\-−–—])\s*(.*)$/);
     if (optMatch) {
       const sign = optMatch[1];
       const text = optMatch[2].trim();
       if (curOpt) curQ.options.push(curOpt);
-      curOpt = {
-        text,
-        isCorrect: sign === '+'
-      };
+      curOpt = { text, isCorrect: sign === '+' };
       continue;
     }
 
-    // Продолжение текста вопроса до появления первого варианта ответа
     if (curQ.options.length === 0 && !curOpt) {
       curQ.question += ' ' + line;
       continue;
     }
 
-    // Обработка переносов и вариантов ответа, у которых в PDF пропущен дефис "-"
     const prevText = curOpt ? curOpt.text.trim() : '';
     const prevLooksIncomplete = /[,(—–\-:]$/.test(prevText) || prevText === '';
     const startsLikeNewOption = /^[А-ЯЁA-Z0-9«≤≥<>$]/.test(line);
 
     if (curOpt && !prevLooksIncomplete && startsLikeNewOption && curQ.options.length < 4) {
       curQ.options.push(curOpt);
-      curOpt = {
-        text: line,
-        isCorrect: false
-      };
+      curOpt = { text: line, isCorrect: false };
     } else if (curOpt) {
       curOpt.text += (curOpt.text ? ' ' : '') + line;
     } else {
@@ -177,9 +169,7 @@ function saveState() {
     localStorage.setItem(STORAGE_QUESTIONS, JSON.stringify(state.questions));
     localStorage.setItem(STORAGE_PROGRESS, JSON.stringify(state.progress));
     localStorage.setItem(STORAGE_FILES, JSON.stringify(state.loadedFiles));
-  } catch (e) {
-    console.warn('Ошибка сохранения в localStorage:', e);
-  }
+  } catch (e) {}
 }
 
 function getFilteredQuestions() {
@@ -257,7 +247,7 @@ function render() {
 
   if (state.loadedFiles.length > 0) {
     document.getElementById('loadedFilesInfo').textContent =
-      'Загружены файлы: ' + state.loadedFiles.join(', ');
+      'Активные базы: ' + state.loadedFiles.join(', ');
     document.getElementById('headerSubtitle').textContent =
       `Всего вопросов: ${countAll} (ГХ: ${countGH}, ГТ: ${countGT})`;
   }
@@ -360,7 +350,7 @@ function render() {
 async function handlePdfUpload(fileList) {
   const files = Array.from(fileList).filter(f => f.name.toLowerCase().endsWith('.pdf'));
   if (!files.length) {
-    alert('Пожалуйста, выберите файлы в формате PDF (ГХ.pdf и ГТ.pdf).');
+    alert('Выберите файлы в формате PDF (ГХ.pdf и ГТ .pdf).');
     return;
   }
 
@@ -375,7 +365,8 @@ async function handlePdfUpload(fileList) {
 
     for (const file of files) {
       const deck = detectDeckName(file.name);
-      const lines = await extractLinesFromPdf(file);
+      const buffer = await file.arrayBuffer();
+      const lines = await extractLinesFromArrayBuffer(buffer);
       const questions = parseQuestions(lines, deck);
 
       if (!parsedByDeck[deck]) parsedByDeck[deck] = [];
@@ -391,7 +382,7 @@ async function handlePdfUpload(fileList) {
     }
 
     if (merged.length === 0) {
-      throw new Error('Вопросы не найдены. Убедитесь, что PDF содержит текстовый слой.');
+      throw new Error('Вопросы не найдены.');
     }
 
     state.questions = merged;
@@ -406,13 +397,53 @@ async function handlePdfUpload(fileList) {
   } catch (err) {
     console.error(err);
     statusEl.textContent = 'Ошибка: ' + err.message;
-    alert('Ошибка при чтении PDF: ' + err.message);
   } finally {
     loader.classList.add('hidden');
   }
 }
 
-function init() {
+async function loadBundledPdfsIfNeeded() {
+  if (state.questions.length > 0) return;
+
+  const loader = document.getElementById('loadingIndicator');
+  const statusEl = document.getElementById('parserStatus');
+  loader.classList.remove('hidden');
+
+  try {
+    const merged = [];
+    const summaries = [];
+
+    for (const item of BUNDLED_PDFS) {
+      const resp = await fetch(encodeURI(item.url));
+      if (!resp.ok) continue;
+      const buffer = await resp.arrayBuffer();
+      const lines = await extractLinesFromArrayBuffer(buffer);
+      const parsed = parseQuestions(lines, item.deck);
+      merged.push(...parsed);
+      summaries.push(`${item.name} (${parsed.length} вопр.)`);
+    }
+
+    if (merged.length > 0) {
+      state.questions = merged;
+      state.loadedFiles = summaries;
+      rebuildRandomOrder();
+      saveState();
+      statusEl.textContent = `Загружено вопросов из репозитория: ${merged.length}. Порядок перемешан.`;
+      render();
+    } else {
+      document.getElementById('loadedFilesInfo').textContent =
+        'Нажмите «Загрузить PDF» или перетащите ГХ.pdf и ГТ .pdf сюда';
+    }
+  } catch (e) {
+    console.warn('Автозагрузка PDF из репозитория не сработала:', e);
+    document.getElementById('loadedFilesInfo').textContent =
+      'Нажмите «Загрузить PDF» или перетащите ГХ.pdf и ГТ .pdf сюда';
+  } finally {
+    loader.classList.add('hidden');
+  }
+}
+
+async function init() {
   try {
     const savedQ = JSON.parse(localStorage.getItem(STORAGE_QUESTIONS) || 'null');
     const savedP = JSON.parse(localStorage.getItem(STORAGE_PROGRESS) || 'null');
@@ -421,9 +452,7 @@ function init() {
     if (Array.isArray(savedQ) && savedQ.length > 0) state.questions = savedQ;
     if (savedP) state.progress = savedP;
     if (Array.isArray(savedF)) state.loadedFiles = savedF;
-  } catch (e) {
-    console.warn(e);
-  }
+  } catch (e) {}
 
   rebuildRandomOrder();
 
@@ -566,6 +595,7 @@ function init() {
   });
 
   render();
+  await loadBundledPdfsIfNeeded();
 }
 
 init();
